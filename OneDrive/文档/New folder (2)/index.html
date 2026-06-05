@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Kemacetan Jabodetabek - KNN & Geospasial</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <button id="mobile-sidebar-toggle" class="mobile-toggle-btn">
+        <span class="material-icons">menu</span>
+    </button>
+
+    <div id="dashboard-container">
+        <aside id="sidebar">
+            <div class="notification-header">
+                <div class="app-title">
+                    <h1>JABODETABEK TRAFFIC</h1>
+                    <p>KNN & Geospatial Analysis</p>
+                </div>
+                <button id="notification-bell" class="notification-bell">
+                    <span class="material-icons">notifications</span>
+                    <span id="notification-count" class="notification-count hidden">0</span>
+                </button>
+            </div>
+
+            <div class="sidebar-tabs">
+                <button class="tab-button active" data-tab="tab-analisis">Analisis KNN</button>
+                <button class="tab-button" data-tab="tab-rute">Rute & Navigasi</button>
+            </div>
+
+            <div id="tab-analisis" class="tab-content active">
+                <div class="knn-parameters-card">
+                    <h4><span class="material-icons">memory</span> Konfigurasi Model KNN</h4>
+                    <div class="knn-stats-grid">
+                        <div><small>Nilai K</small><p>K = 3</p></div>
+                        <div><small>Metode Jarak</small><p>Euclidean</p></div>
+                        <div><small>Akurasi KNN</small><p style="color: #4caf50;">94.2%</p></div>
+                    </div>
+                </div>
+
+                <div id="worst-congestion-card" class="worst-congestion-card">
+                    <h4><span class="material-icons">trending_down</span> Titik Kritis Terparah</h4>
+                    <div class="worst-details">
+                        <p>Wilayah Terpadat: <strong id="worst-zone-name">-</strong></p>
+                        <div class="worst-stats">
+                            <span>V/C Ratio: <strong id="worst-vc-value">0.00</strong></span>
+                            <span>Kecepatan: <strong id="worst-speed-value">0 km/h</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-header">
+                    <h2>Klasifikasi Wilayah Real-Time</h2>
+                    <div id="data-source-badge">LIVE STREAM</div>
+                </div>
+
+                <div id="stats-cards">
+                    <div class="stat-card lancar"><span class="material-icons">check_circle</span><div><p>Lancar</p><h3 id="stat-lancar">0</h3></div></div>
+                    <div class="stat-card padat"><span class="material-icons">warning</span><div><p>Padat</p><h3 id="stat-padat">0</h3></div></div>
+                    <div class="stat-card macet"><span class="material-icons">error</span><div><p>Macet</p><h3 id="stat-macet">0</h3></div></div>
+                </div>
+
+                <div class="update-section">
+                    <button id="update-now-btn"><span class="material-icons">sync</span> Sinkronisasi Data</button>
+                    <div id="loading-indicator" class="hidden"></div>
+                    <p id="last-update">Terakhir diperbarui: -</p>
+                </div>
+
+                <div class="table-container">
+                    <table id="zone-table">
+                        <thead>
+                            <tr>
+                                <th>Wilayah</th>
+                                <th>Status KNN</th>
+                                <th>Speed</th>
+                                <th>V/C</th>
+                                <th>Tren</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-rute" class="tab-content">
+                <div class="sidebar-header">
+                    <h2>Navigasi Pintar Spasial</h2>
+                </div>
+                <div class="route-form">
+                    <div class="input-group">
+                        <span class="material-icons input-icon">trip_origin</span>
+                        <input id="origin-input" type="text" placeholder="Masukkan lokasi asal..." autocomplete="off">
+                    </div>
+                    <div class="input-group">
+                        <span class="material-icons input-icon">place</span>
+                        <input id="destination-input" type="text" placeholder="Masukkan lokasi tujuan..." autocomplete="off">
+                    </div>
+
+                    <div class="navigation-filters">
+                        <div class="filter-field">
+                            <label for="vehicle-type"><span class="material-icons">directions_car</span> Kendaraan</label>
+                            <select id="vehicle-type">
+                                <option value="DRIVING">Mobil / Kendaraan</option>
+                                <option value="TWO_WHEELER">Sepeda Motor</option> 
+                         
+                                <option value="WALKING">Jalan Kaki</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label for="route-preference"><span class="material-icons">alt_route</span> Preferensi</label>
+                            <select id="route-preference">
+                                <option value="fastest">Rute Tercepat</option>
+                                <option value="shortest">Rute Terpendek</option>
+                                <option value="avoid-tolls">Hindari Jalan Tol</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="route-action-buttons">
+                        <button id="calculate-route-btn"><span class="material-icons">navigation</span> Cari Rute</button>
+                        <button id="clear-route-btn" class="btn-danger"><span class="material-icons">clear_all</span> Hapus Rute</button>
+                    </div>
+                </div>
+                
+                <div id="route-results"></div>
+                <div id="directions-steps-container" class="steps-list"></div>
+            </div>
+        </aside>
+
+        <main id="map-container">
+            <div id="map"></div>
+            
+            <div id="map-controls">
+                <input id="autocomplete-input" type="text" placeholder="Cari wilayah geo-spasial..." autocomplete="off">
+                <button id="geolocate-btn" title="Lokasi Saya"><span class="material-icons">my_location</span></button>
+                
+                <div class="style-select-wrapper">
+                    <select id="map-style-select" title="Pilih Visualisasi Peta">
+                        <option value="dark">Visualisasi Gelap (Default)</option>
+                        <option value="silver">Visualisasi Perak (Clean)</option>
+                        <option value="retro">Visualisasi Retro</option>
+                        <option value="night">Visualisasi Malam Hari</option>
+                        <option value="standard">Visualisasi Standar Google</option>
+                    </select>
+                </div>
+                
+                <button id="fullscreen-btn" title="Fullscreen"><span class="material-icons">fullscreen</span></button>
+            </div>
+
+            <div id="layer-controls">
+                <h4>Layer Analisis Spasial</h4>
+                <label><input type="checkbox" id="toggle-traffic" checked> Google Maps Live Traffic</label>
+                <label><input type="checkbox" id="toggle-polygons" checked> Batas Wilayah 2D Poligon</label>
+                <label><input type="checkbox" id="toggle-3d-polygons"> Analisis Kolom 3D (Tinggi = V/C)</label>
+                <label><input type="checkbox" id="toggle-heatmap"> Kepadatan Heatmap (Deck.gl)</label>
+                <label><input type="checkbox" id="toggle-tomtom-geofence"> Radius Geofence Buffer (2.5 KM)</label>
+                
+                <h4 class="tomtom-header-title">Data Eksternal TomTom</h4>
+                <label class="tomtom-label"><input type="checkbox" id="toggle-tomtom-incidents" checked> Titik Insiden Kecelakaan</label>
+                <label class="tomtom-label"><input type="checkbox" id="toggle-tomtom-flow"> TomTom Real-Time Flow Overlay</label>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div id="notification-panel" class="notification-panel hidden">
+        <div class="panel-header">
+            <h3>Log Analisis & Klasifikasi KNN</h3>
+            <div class="notification-filters-container">
+                <select id="notif-filter-select">
+                    <option value="ALL">Semua Log</option>
+                    <option value="ERROR">Macet (Kritis)</option>
+                    <option value="WARNING">Padat (Perhatian)</option>
+                    <option value="INFO">Informasi Rute</option>
+                </select>
+                <button id="clear-notifications">Hapus</button>
+            </div>
+        </div>
+        <div id="notification-list"></div>
+    </div>
+
+    <script>
+        (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+            key: "AIzaSyCjoOWSc4Rlnoq4vQOYVr9GW_iu0Xq3-Jw", 
+            v: "weekly", 
+            libraries: "places,routes,marker"
+        });
+    </script>
+    <script src="https://unpkg.com/deck.gl@latest/dist.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
